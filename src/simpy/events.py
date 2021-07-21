@@ -173,7 +173,7 @@ class Event:
         if self._value is not PENDING:
             raise RuntimeError(f'{self} has already been triggered')
 
-        if no isinstance(delay,int):
+        if not isinstance(delay,int):
             raise RuntimeError(f'{self} delay must be integer')
 
         self._ok = True
