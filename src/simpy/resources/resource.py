@@ -138,13 +138,14 @@ class PriorityRequest(Request):
 
 
 class SortedQueue(list):
-    """Queue for sorting events by their :attr:`~PriorityRequest.key`
+    """
+    Queue for sorting events by their :attr:`~PriorityRequest.key`
     attribute.
-
     """
 
     def __init__(self, maxlen: Optional[int] = None):
         super().__init__()
+        self.counter = 0
         self.maxlen = maxlen
         """Maximum length of the queue."""
 
@@ -154,11 +155,27 @@ class SortedQueue(list):
         Raise a :exc:`RuntimeError` if the queue is full.
 
         """
-        if self.maxlen is not None and len(self) >= self.maxlen:
+        if self.maxlen is not None and len(self.h) >= self.maxlen:
             raise RuntimeError('Cannot append event. Queue is full.')
 
-        super().append(item)
-        super().sort(key=lambda e: e.key)
+        heapq.heappush(self, [item.key, self.counter, item])
+        self.counter += 1
+
+    def __getitem__(self, i) -> Any:
+        return super().__getitem__(i)[2]
+
+    def pop(self, i=0) -> Any:
+        if i == 0:
+            return heapq.heappop(self.h)[2]
+        else:
+            self.h[i] = self.h[-1]
+            ret = self.h.pop()
+            heapq.heapify(self.h)
+            return ret[2]
+
+    def remove(self, item) -> Any:
+        i = next(i for i in range(len(self.h)) if self.h[i][2] == item)
+        return self.pop(i)
 
 
 class Resource(base.BaseResource):
