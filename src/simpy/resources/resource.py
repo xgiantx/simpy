@@ -30,6 +30,7 @@ whose resource users can be preempted by requests with a higher priority.
 """
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, List, Optional, Type
+import heapq
 
 from simpy.core import BoundClass, Environment, SimTime
 from simpy.events import Process
@@ -155,27 +156,33 @@ class SortedQueue(list):
         Raise a :exc:`RuntimeError` if the queue is full.
 
         """
-        if self.maxlen is not None and len(self.h) >= self.maxlen:
+        if self.maxlen is not None and len(self) >= self.maxlen:
             raise RuntimeError('Cannot append event. Queue is full.')
 
         heapq.heappush(self, [item.key, self.counter, item])
         self.counter += 1
+
+    def __setitem__(self, key, value):
+        raise NotImplementedError()
 
     def __getitem__(self, i) -> Any:
         return super().__getitem__(i)[2]
 
     def pop(self, i=0) -> Any:
         if i == 0:
-            return heapq.heappop(self.h)[2]
+            return heapq.heappop(self)[2]
         else:
-            self.h[i] = self.h[-1]
-            ret = self.h.pop()
-            heapq.heapify(self.h)
-            return ret[2]
+            super().__setitem__(i, super().__getitem__(-1))
+            ret = self.pop()
+            heapq.heapify(self)
+            return ret
 
     def remove(self, item) -> Any:
-        i = next(i for i in range(len(self.h)) if self.h[i][2] == item)
-        return self.pop(i)
+        try:
+            i = next(i for i in range(len(self)) if self[i] == item)
+            return self.pop(i)
+        except StopIteration:
+            return
 
 
 class Resource(base.BaseResource):
