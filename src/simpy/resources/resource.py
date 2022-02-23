@@ -28,8 +28,10 @@ processes can define a request priority, and a :class:`PreemptiveResource`
 whose resource users can be preempted by requests with a higher priority.
 
 """
+from dataclasses import dataclass, field
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, List, Optional, Type
+import heapq
 
 from simpy.core import BoundClass, Environment, SimTime
 from simpy.events import Process
@@ -137,14 +139,21 @@ class PriorityRequest(Request):
         super().__init__(resource)
 
 
-class SortedQueue(list):
-    """Queue for sorting events by their :attr:`~PriorityRequest.key`
-    attribute.
+@dataclass(order=True)
+class PrioritizedItem:
+    priority: Any
+    item: Any = field(compare=False)
 
+
+class SortedQueue(list):
+    """
+    Queue for sorting events by their :attr:`~PriorityRequest.key`
+    attribute.
     """
 
     def __init__(self, maxlen: Optional[int] = None):
-        super().__init__()
+        self.h: List[Any] = []
+        self.counter = 0
         self.maxlen = maxlen
         """Maximum length of the queue."""
 
@@ -154,11 +163,33 @@ class SortedQueue(list):
         Raise a :exc:`RuntimeError` if the queue is full.
 
         """
-        if self.maxlen is not None and len(self) >= self.maxlen:
+        if self.maxlen is not None and len(self.h) >= self.maxlen:
             raise RuntimeError('Cannot append event. Queue is full.')
 
-        super().append(item)
-        super().sort(key=lambda e: e.key)
+        heapq.heappush(self.h, PrioritizedItem((item.key, self.counter), item))
+        self.counter += 1
+
+    def __iter__(self):
+        return (p.item for p in self.h)
+
+    def __getitem__(self, i) -> Any:
+        return self.h[i].item
+
+    def __len__(self) -> int:
+        return len(self.h)
+
+    def pop(self, i=0) -> Any:
+        if i == 0:
+            return heapq.heappop(self.h).item
+        else:
+            self.h[i] = self.h[-1]
+            ret = self.h.pop()
+            heapq.heapify(self.h)
+            return ret.item
+
+    def remove(self, item) -> Any:
+        i = next(i for i in range(len(self.h)) if self[i] == item)
+        return self.pop(i)
 
 
 class Resource(base.BaseResource):
