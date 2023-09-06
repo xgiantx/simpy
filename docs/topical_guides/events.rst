@@ -154,9 +154,8 @@ processes and chained:
     ...
     ...     def pupil(self):
     ...         for i in range(2):
-    ...             print(r' \o/', end='')
     ...             yield self.class_ends
-    ...
+    ...             print(r' \o/', end='')
     >>> school = School(env)
     >>> env.run()
      \o/ \o/ \o/
