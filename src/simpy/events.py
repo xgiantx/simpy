@@ -163,7 +163,7 @@ class Event:
         self._value = event._value
         self.env.schedule(self)
 
-    def succeed(self, value: Optional[Any] = None) -> 'Event':
+    def succeed(self, value: Optional[Any] = None, delay: Optional[int]=0) -> 'Event':
         """Set the event's value, mark it as successful and schedule it for
         processing by the environment. Returns the event instance.
 
@@ -173,9 +173,12 @@ class Event:
         if self._value is not PENDING:
             raise RuntimeError(f'{self} has already been triggered')
 
+        if not isinstance(delay,int):
+            raise RuntimeError(f'{self} delay must be integer')
+
         self._ok = True
         self._value = value
-        self.env.schedule(self)
+        self.env.schedule(self, delay = delay)
         return self
 
     def fail(self, exception: Exception) -> 'Event':
