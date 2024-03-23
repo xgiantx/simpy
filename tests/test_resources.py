@@ -233,7 +233,7 @@ def test_sorted_queue_maxlen(env):
     """Requests must fail if more than *maxlen* requests happen
     concurrently."""
     resource = simpy.PriorityResource(env, capacity=1)
-    resource.put_queue.maxlen = 1  # pyright: ignore
+    resource.get_queue.maxlen = 1  # pyright: ignore
 
     def process(env, resource):
         # The first request immediately triggered and does not enter the queue.

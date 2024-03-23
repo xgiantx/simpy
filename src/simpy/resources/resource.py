@@ -28,6 +28,7 @@ processes can define a request priority, and a :class:`PreemptiveResource`
 whose resource users can be preempted by requests with a higher priority.
 
 """
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, List, Optional, Type
@@ -62,7 +63,7 @@ class Preempted:
         """The resource which was lost, i.e., caused the preemption."""
 
 
-class Request(base.Put):
+class Request(base.Get):
     """Request usage of the *resource*. The event is triggered once access is
     granted. Subclass of :class:`simpy.resources.base.Put`.
 
@@ -95,7 +96,7 @@ class Request(base.Put):
         return None
 
 
-class Release(base.Get):
+class Release(base.Put):
     """Releases the usage of *resource* granted by *request*. This event is
     triggered immediately. Subclass of :class:`simpy.resources.base.Get`.
 
@@ -158,7 +159,7 @@ class SortedQueue(list):
 
         """
         if self.maxlen is not None and len(self) >= self.maxlen:
-            raise RuntimeError('Cannot append event. Queue is full.')
+            raise RuntimeError("Cannot append event. Queue is full.")
 
         super().append(item)
         super().sort(key=lambda e: e.key)
@@ -185,9 +186,9 @@ class Resource(base.BaseResource):
         self.users: List[Request] = []
         """List of :class:`Request` events for the processes that are currently
         using the resource."""
-        self.queue = self.put_queue
+        self.queue = self.get_queue
         """Queue of pending :class:`Request` events. Alias of
-        :attr:`~simpy.resources.base.BaseResource.put_queue`.
+        :attr:`~simpy.resources.base.BaseResource.get_queue`.
         """
 
     @property
@@ -209,13 +210,13 @@ class Resource(base.BaseResource):
         request = BoundClass(Request)
         release = BoundClass(Release)
 
-    def _do_put(self, event: Request) -> None:
+    def _do_get(self, event: Request) -> None:
         if len(self.users) < self.capacity:
             self.users.append(event)
             event.usage_since = self._env.now
             event.succeed()
 
-    def _do_get(self, event: Release) -> None:
+    def _do_put(self, event: Release) -> None:
         try:
             self.users.remove(event.request)  # type: ignore
         except ValueError:
@@ -232,11 +233,11 @@ class PriorityResource(Resource):
 
     """
 
-    PutQueue = SortedQueue
+    GetQueue = SortedQueue
     """Type of the put queue. See
     :attr:`~simpy.resources.base.BaseResource.put_queue` for details."""
 
-    GetQueue = list
+    PutQueue = list
     """Type of the get queue. See
     :attr:`~simpy.resources.base.BaseResource.get_queue` for details."""
 
@@ -249,9 +250,7 @@ class PriorityResource(Resource):
             """Request a usage slot with the given *priority*."""
             return PriorityRequest(self, priority, preempt)
 
-        def release(  # type: ignore[override]
-            self, request: PriorityRequest
-        ) -> Release:
+        def release(self, request: PriorityRequest) -> Release:  # type: ignore[override]
             """Release a usage slot."""
             return Release(self, request)
 
@@ -271,9 +270,7 @@ class PreemptiveResource(PriorityResource):
 
     users: List[PriorityRequest]  # type: ignore
 
-    def _do_put(  # type: ignore[override]
-        self, event: PriorityRequest
-    ) -> None:
+    def _do_get(self, event: PriorityRequest) -> None:  # type: ignore[override]
         if len(self.users) >= self.capacity and event.preempt:
             # Check if we can preempt another process
             preempt = sorted(self.users, key=lambda e: e.key)[-1]
@@ -287,4 +284,4 @@ class PreemptiveResource(PriorityResource):
                     )
                 )
 
-        return super()._do_put(event)
+        return super()._do_get(event)
