@@ -10,6 +10,7 @@ matching a given criterion.
 """
 from __future__ import annotations
 
+from collections import deque
 from heapq import heappop, heappush
 from typing import (
     TYPE_CHECKING,
@@ -81,7 +82,7 @@ class Store(base.BaseResource):
 
         super().__init__(env, capacity)
 
-        self.items: List[Any] = []
+        self.items: List[Any] = deque()
         """List of the items available in the store."""
 
     if TYPE_CHECKING:
@@ -108,7 +109,7 @@ class Store(base.BaseResource):
 
     def _do_get(self, event: StoreGet) -> Optional[bool]:
         if self.items:
-            event.succeed(self.items.pop(0))
+            event.succeed(self.items.popleft())
         return None
 
 
