@@ -15,6 +15,7 @@ from heapq import heappop, heappush
 from typing import (
     TYPE_CHECKING,
     Any,
+    Deque,
     Callable,
     List,
     NamedTuple,
@@ -82,7 +83,7 @@ class Store(base.BaseResource):
 
         super().__init__(env, capacity)
 
-        self.items: List[Any] = deque()
+        self.items: Deque[Any] = deque()
         """List of the items available in the store."""
 
     if TYPE_CHECKING:
